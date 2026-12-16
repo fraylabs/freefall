@@ -531,33 +531,9 @@ def download(
 
 # --------------------------------------------------------------------- CLI
 def cmd_update(args) -> int:
-    """`freefall update check|download --json`: one JSON object on stdout. Exit 0
-    for an answer (any status), 1 for a refusal or failure (status error)."""
-    as_json = getattr(args, "json", False)
-    current = args.current or _own_version()
-    try:
-        if args.update_cmd == "check":
-            out = check(current, args.platform)
-        else:
-            report = None
-            if getattr(args, "progress", False):
-                step = {"last": -1}
-
-                def report(got: int, total: int) -> None:
-                    pct = got * 100 // max(total, 1)
-                    if pct != step["last"]:
-                        step["last"] = pct
-                        print(json.dumps({"progress": got, "total": total}), file=sys.stderr, flush=True)
-
-            out = download(current, args.to, args.platform, progress=report)
-    except UpdateError as exc:
-        # The releases page, so the app can offer "View releases".
-        out = {"status": "error", "current": current, "error": str(exc), "releases_url": Feed().releases_page}
-    if as_json:
-        print(json.dumps(out, sort_keys=True))
-    else:
-        print(out.get("error") or out.get("message") or _sentence(out))
-    return 1 if out["status"] == "error" else 0
+    message = "Turnless manages Freefall updates."
+    print(json.dumps({"status": "error", "error": message}) if args.json else message)
+    return 1
 
 
 def _sentence(out: dict) -> str:

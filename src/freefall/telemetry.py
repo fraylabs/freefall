@@ -1,14 +1,8 @@
-"""Local-only JSONL log of timings and events. Nothing ever leaves the machine.
-
-One file per session under `runs/`. Each line is a JSON object with `t`
-(session seconds), `type` and fields. Frames are not stored, only their
-sizes and timestamps. Typed text is stored, so treat runs/ as private.
-"""
+"""Session identifiers and a reader for historical Freefall run logs."""
 
 from __future__ import annotations
 
 import json
-import os
 import time
 import uuid
 from codecs import BOM_UTF8
@@ -23,29 +17,15 @@ class Telemetry:
     def __init__(self, runs_dir: str | Path, clock: SessionClock, session_id: str | None = None, enabled: bool = True):
         self.clock = clock
         self.session_id = session_id or time.strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
-        self.enabled = enabled
+        # Turnless keeps session identifiers for correlation, but never records input.
+        self.enabled = False
         self.path: Path | None = None
-        self._fh = None
-        if enabled:
-            d = Path(runs_dir)
-            # Typed text lands here: a new runs dir and every log are owner-only.
-            # An existing dir keeps the mode its owner gave it.
-            d.mkdir(mode=0o700, parents=True, exist_ok=True)
-            self.path = d / f"{self.session_id}.jsonl"
-            fd = os.open(self.path, os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
-            self._fh = os.fdopen(fd, "a", encoding="utf-8")
 
     def event(self, type_: str, **fields: Any) -> None:
-        if not self._fh:
-            return
-        rec = {"t": round(self.clock.now(), 4), "type": type_, **fields}
-        self._fh.write(json.dumps(rec, default=str) + "\n")
-        self._fh.flush()
+        pass
 
     def close(self) -> None:
-        if self._fh:
-            self._fh.close()
-            self._fh = None
+        pass
 
 
 class RunRecordError(ValueError):
