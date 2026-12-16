@@ -280,6 +280,7 @@ class Brain:
         self.interrupted = asyncio.Event()
         self.task_from_partial = False
         self._done_summary: str | None = None
+        self._last_answer: str | None = None
         self._last_dispatch_t: float | None = None
         self._watchers: list[asyncio.Task] = []  # app-response clocks, outlive their turn
         self._hold: asyncio.Event | None = None  # set = the next turn's commands may run
@@ -741,9 +742,6 @@ class Brain:
         elif cmd.verb == "say":
             self.print(f'say: "{cmd.args["text"]}"')
             self.said.append(cmd.args["text"])
-        elif cmd.verb in ("answer", "el_answer"):
-            self.print(f"answer: {len(cmd.args['text'])} chars")
-            self.said.append(cmd.args["text"])
         elif cmd.verb == "inspect":
             self._inspect(cmd, frame)
         elif cmd.verb == "done":
@@ -824,6 +822,10 @@ class Brain:
             status += ", would ask user" if self.cfg.dry_run else ""
         self.confirmed.append(f"{cmd.as_written} ({status})")
         self._report(cmd, res.events, verdict, timing)
+        if cmd.verb in ("answer", "el_answer") and res.error is None:
+            self._last_answer = cmd.args["text"]
+            self.said.append(self._last_answer)
+            self.print(f"answer: {len(self._last_answer)} chars")
         if cmd.verb == "note" and res.error is None:
             self.tasks.note_for(note_task.id if note_task else None, cmd.args["text"])
         if cmd.verb == "open" and res.error is None:
@@ -1461,7 +1463,7 @@ class Brain:
                 # A turn whose lines were all refused gets another turn, with
                 # the refusals as feedback.
                 result.status = "done"
-                result.summary = self._done_summary or " ".join(self.said[-2:]) or "answered"
+                result.summary = self._last_answer or self._done_summary or " ".join(self.said[-2:]) or "answered"
                 break
             if self._done_summary is None and self._asked():
                 # The model needs the user (the prompt says: use say). Another

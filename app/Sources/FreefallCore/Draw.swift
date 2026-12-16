@@ -260,7 +260,9 @@ public enum DrawParser {
         func bad(_ r: String) -> ParsedLine.Result? { proseOK ? nil : .rejected(r) }
         if verb == "clear" { return rest.isEmpty ? .command(.clearInk) : nil }
         guard let shape = DrawShape(rawValue: verb) else { return nil }
-        guard var toks = tokens(rest) else { return bad("unterminated quoted string") }
+        let body = rest.trimmingCharacters(in: .whitespacesAndNewlines)
+        let parts = shape == .answer && quoted(body) ? [body] : tokens(rest)
+        guard var toks = parts else { return bad("unterminated quoted string") }
         if shape == .answer, let f = toks.first, f.hasPrefix(":") {
             toks[0] = String(f.dropFirst())
             if toks[0].isEmpty { toks.removeFirst() }

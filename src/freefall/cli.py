@@ -15,6 +15,7 @@ from typing import TextIO
 
 from . import __version__
 from .config import Config, ConfigError, load_config, split_spec
+from .cursor_lease import CursorBusy, cursor_lease
 
 DEFAULT_PING_MODELS = {
     "openai": "openai:gpt-6-luna",
@@ -723,7 +724,7 @@ async def _run_async(args, cfg: Config) -> int:
         confirmations=cfg.confirmations and not getattr(args, "no_confirm", False),
         fast_path=cfg.risk_fast_path,
     )
-    tasks = TaskStore(Path(cfg.data_dir) / "tasks.sqlite", session=tele.session_id)
+    tasks = TaskStore(session=tele.session_id)
     from .act.ax import element_chain
 
     brain = Brain(
@@ -844,7 +845,6 @@ async def _run_async(args, cfg: Config) -> int:
         f"\ncapture: {cs['grabs']} grabs, {cs['kept']} kept by change gate, last grab {cs['grab_ms']} ms, "
         f"encode {cs['encode_ms']} ms" + (f", errors {cs['errors']} ({capturer.last_error})" if cs["errors"] else "")
     )
-    print(f"log: {tele.path}")
     tele.close()
     tasks.close()
     ok = {"done", "asked", "max_turns"} | ({"unverified"} if not live else set())  # dry-run cannot verify
@@ -968,7 +968,18 @@ def cmd_run(args) -> int:
                 print("aborted")
                 return 2
     try:
+        if args.live and sys.platform == "darwin":
+            # All seat processes share the OS user, even with an isolated HOME or TMPDIR.
+            import pwd
+
+            directory = Path(pwd.getpwuid(os.getuid()).pw_dir) / "Library" / "Caches" / "Turnless Freefall"
+            directory.mkdir(parents=True, mode=0o700, exist_ok=True)
+            with cursor_lease(directory):
+                return asyncio.run(_run_async(args, cfg))
         return asyncio.run(_run_async(args, cfg))
+    except CursorBusy as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
     except KeyboardInterrupt:
         print("\nstopped (Ctrl+C); held keys released")
         return 130

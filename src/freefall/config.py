@@ -160,8 +160,8 @@ def check_base_url(vendor: str, url: str) -> None:
 
 @dataclass
 class Config:
-    provider: str = "openrouter:google/gemini-3.1-flash-lite"
-    decider: str = "openai:gpt-6-luna"
+    provider: str = "chatgpt:default"
+    decider: str = "local"
     dry_run: bool = True
 
     # capture

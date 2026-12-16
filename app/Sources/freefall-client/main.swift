@@ -16,7 +16,6 @@ import FreefallCore
 //   freefall-client overlay-demo [--seconds N] [--state all|...]      show the overlay states
 //   freefall-client draw-shots --fixture PNG [--fixture-dark PNG] --out DIR   render every drawing offscreen
 //   freefall-client doctor                                            permissions and displays
-//   freefall-client update check|install|brain|rollback --app APP [--profile DIR] [--python PY]   built-in updates, no UI
 
 struct Args {
     var positional: [String] = []
@@ -67,7 +66,6 @@ usage: freefall-client <command> [options]
   overlay-demo  show the overlay states (companion, bubble, pill, ink)
   draw-shots    render every drawing over FixtureApp offscreen (PNG files)
   doctor       check permissions and displays
-  update       check, download, install or roll back an update
 """
 
 var argv = Array(CommandLine.arguments.dropFirst())
@@ -128,7 +126,7 @@ case "overlay-demo":
 case "draw-shots":
     DrawShotsCommand.run(args)
 case "update":
-    UpdateCommand.run(args)
+    fail("Turnless manages Freefall updates.")
 case "-h", "--help", "help":
     print(usage)
 default:
