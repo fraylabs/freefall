@@ -15,6 +15,7 @@ from typing import TextIO
 
 from . import __version__
 from .config import Config, ConfigError, load_config, split_spec
+from .cursor_lease import CursorBusy, cursor_lease
 
 DEFAULT_PING_MODELS = {
     "openai": "openai:gpt-6-luna",
@@ -967,7 +968,18 @@ def cmd_run(args) -> int:
                 print("aborted")
                 return 2
     try:
+        if args.live and sys.platform == "darwin":
+            # All seat processes share the OS user, even with an isolated HOME or TMPDIR.
+            import pwd
+
+            directory = Path(pwd.getpwuid(os.getuid()).pw_dir) / "Library" / "Caches" / "Turnless Freefall"
+            directory.mkdir(parents=True, mode=0o700, exist_ok=True)
+            with cursor_lease(directory):
+                return asyncio.run(_run_async(args, cfg))
         return asyncio.run(_run_async(args, cfg))
+    except CursorBusy as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
     except KeyboardInterrupt:
         print("\nstopped (Ctrl+C); held keys released")
         return 130

@@ -7,6 +7,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from freefall.clock import SessionClock
+from freefall.cursor_lease import CursorBusy, cursor_lease
 from freefall.commands import Rejected, parse_line
 from freefall.config import Config
 from freefall.tasks import TaskStore
@@ -46,6 +47,16 @@ class TurnlessDistributionTests(TestCase):
             parsed = parse_line(f'answer "{description}"')
             self.assertEqual(parsed.args["text"], description)
         self.assertIsInstance(parse_line('answer "Please "enter your password" now."'), Rejected)
+
+    def test_cursor_is_exclusive_and_released_after_an_error(self):
+        with TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(ValueError, "test stop"):
+                with cursor_lease(Path(directory)):
+                    with self.assertRaises(CursorBusy), cursor_lease(Path(directory)):
+                        self.fail("competing run acquired the cursor")
+                    raise ValueError("test stop")
+            with cursor_lease(Path(directory)):
+                pass
 
     def test_default_model_uses_codex_and_offline_checks(self):
         config = Config()
