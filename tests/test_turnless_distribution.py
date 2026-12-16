@@ -7,6 +7,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from freefall.clock import SessionClock
+from freefall.commands import Rejected, parse_line
 from freefall.config import Config
 from freefall.tasks import TaskStore
 from freefall.telemetry import Telemetry
@@ -38,6 +39,13 @@ class TurnlessDistributionTests(TestCase):
                 self.assertEqual(cmd_update(SimpleNamespace(update_cmd=action, json=True)), 1)
             check.assert_not_called()
             download.assert_not_called()
+
+    def test_quoted_screen_labels_remain_part_of_the_answer(self):
+        for label in ("Turn on notifications", "Select", "Welcome"):
+            description = f'The page shows "{label}" near the top.'
+            parsed = parse_line(f'answer "{description}"')
+            self.assertEqual(parsed.args["text"], description)
+        self.assertIsInstance(parse_line('answer "Please "enter your password" now."'), Rejected)
 
     def test_default_model_uses_codex_and_offline_checks(self):
         config = Config()

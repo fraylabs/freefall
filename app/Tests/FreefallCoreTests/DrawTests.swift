@@ -35,6 +35,8 @@ import Testing
         #expect(spec("answer \"## Steps\\n1. Open\\n2. Click\"")?.text == "## Steps\n1. Open\n2. Click")
         #expect(spec(#"answer #2 "That one""#) == DrawSpec(shape: .answer, element: 2, text: "That one"))
         #expect(spec("answer the search is at the top")?.text == "the search is at the top")
+        #expect(spec(#"answer "The page shows "Turn on notifications" near the top.""#)?.text
+                == #"The page shows "Turn on notifications" near the top."#)
         #expect(spec(#"box #7 "Send" color=#ff3b30cc"#) == DrawSpec(shape: .box, element: 7, text: "Send", color: "#ff3b30cc"))
         #expect(spec("ink box 1 1 5 5") == DrawSpec(shape: .box, nums: [1, 1, 5, 5]))
         #expect(CommandParser.parse("box #7")?.command?.element == 7)

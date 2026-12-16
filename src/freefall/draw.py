@@ -299,7 +299,9 @@ def parse(verb: str, verb_word: str, rest: str, raw: str, index: int, in_bounds,
 
     if verb == "clear":
         return command_cls("clear", {}, "clear", index, source=raw if raw != "clear" else None) if not rest else None
-    toks = tokens(rest)
+    # A standalone answer may quote a label from the screen inside its outer quotes.
+    body = rest.strip()
+    toks = [body] if verb == "answer" and _quoted(body) else tokens(rest)
     if isinstance(toks, Bad):
         return bad(toks.reason)
     if verb == "answer" and toks and toks[0].startswith(":"):
